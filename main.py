@@ -5,7 +5,9 @@ import random
 import time
 from enum import Enum, auto
 
+from constants import *
 from background import Background
+from constants import HAZARD_VELOCITY
 from player import Player
 
 
@@ -80,8 +82,6 @@ class Hazard:
 class Game:
     screen: pygame.Surface
     screen_size: tuple[int, int]
-    width: int = 800
-    height: int = 600
     run: bool = True
     background: Background
     player: Player
@@ -93,12 +93,7 @@ class Game:
     render_text_bateulateral: pygame.Surface
     render_text_perdeu: pygame.Surface
 
-    # movimento do Player
-    DIREITA = pygame.K_RIGHT
-    ESQUERDA = pygame.K_LEFT
-    mudar_x = 0.0
-
-    def __init__(self, size, fullscreen):
+    def __init__(self):
         """
         Função que inicializa o pygame, define a resolução da tela,
         caption, e desabilita o mouse.
@@ -106,9 +101,7 @@ class Game:
 
         pygame.init()
 
-        self.screen = pygame.display.set_mode(
-            (self.width, self.height)
-        )  # tamanho da tela
+        self.screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
         self.screen_size = self.screen.get_size()
 
         pygame.mouse.set_visible(0)
@@ -135,8 +128,6 @@ class Game:
                 case PlayerAction.QUIT:
                     self.run = False
 
-                # treat move in one direction and stop in the other as the same,
-                # since they both change the velocity in the same direction
                 case PlayerAction.MOVE_LEFT:
                     self.player.move_left()
 
@@ -181,12 +172,6 @@ class Game:
         score = 0
         h_passou = 0
 
-        # variáveis para movimento de Plano de Fundo/Background
-        velocidade_background = 5
-        velocidade_hazard = 7
-
-        faixaA_x = 375
-        faixaA_y = 0
         hzrd = 0
         h_x = random.randrange(125, 660)
         h_y = -500
@@ -195,16 +180,14 @@ class Game:
         h_width = 130  # 55
         h_height = 130  # 120
 
-        # Criar o Plano de fundo
-        self.background = Background(velocidade_background)
+        self.background = Background(velocity=BACKGROUND_VELOCITY)
 
-        # Posicao do Player
-        x = int((self.width - 56) / 2)
-        y = self.height - 125
-        movespeed = 3
+        player_start_x = (SCREEN_WIDTH - PLAYER_WIDTH) // 2
+        player_start_y = SCREEN_HEIGHT - PLAYER_Y_OFFSET
 
-        # Criar o Player
-        self.player = Player(x, y, movespeed)
+        self.player = Player(
+            x=player_start_x, y=player_start_y, movespeed=PLAYER_MOVESPEED
+        )
 
         # Criar Harzard_1
         self.hazard_1 = Hazard("Images/nave.png", h_x, h_y)
@@ -254,12 +237,12 @@ class Game:
                 self.run = False
 
             # adicionando movimento ao hazard
-            h_y = h_y + velocidade_hazard / 4
+            h_y = h_y + HAZARD_VELOCITY / 4
             self.draw_hazard(hzrd, h_x, h_y)
-            h_y = h_y + velocidade_hazard
+            h_y = h_y + HAZARD_VELOCITY
 
             # definindo onde hazard vai aparecer, recomeçando a posição do obstaculo e da faixa
-            if h_y > self.height:
+            if h_y > self.screen_size[1]:
                 h_y = 0 - h_height
                 faixaA_y = 0
                 h_x = random.randrange(125, 650 - h_height)
@@ -294,7 +277,7 @@ class Game:
 
 def main():
     # Cria o objeto game e chama o loop básico
-    game = Game("resolution", "fullscreen")
+    game = Game()
     game.loop()
 
 

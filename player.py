@@ -1,5 +1,7 @@
 import pygame
 
+from constants import *
+
 
 class Player:
 
@@ -11,7 +13,7 @@ class Player:
 
     def __init__(self, x: int, y: int, movespeed: int) -> None:
         self.image = pygame.image.load("Images/player.png").convert_alpha()
-        self.image = pygame.transform.scale(self.image, (90, 90))
+        self.image = pygame.transform.scale(self.image, (PLAYER_WIDTH, PLAYER_HEIGHT))
 
         self.pos = pygame.Vector2(x, y)
         self.movespeed = movespeed
