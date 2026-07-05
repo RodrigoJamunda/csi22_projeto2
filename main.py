@@ -1,14 +1,13 @@
 # Código para refatoração - Viagem Espacial
 
 import pygame
-import random
 import time
 from enum import Enum, auto
 
 from constants import *
 from background import Background
-from constants import HAZARD_VELOCITY
 from player import Player
+from hazard import Hazard, HazardFactory
 
 
 class PlayerAction(Enum):
@@ -53,43 +52,13 @@ class EventHandler:
         return actions
 
 
-class Hazard:
-
-    image = None
-    x = None
-    y = None
-
-    def __init__(self, img, x, y):
-        hazard_fig = pygame.image.load(img)
-        hazard_fig.convert()
-        hazard_fig = pygame.transform.scale(hazard_fig, (130, 130))
-        self.image = hazard_fig
-        self.x = x
-        self.y = y
-
-    # __init__()
-
-    # Desenhar Hazard
-    def draw(self, screen, x, y):
-        screen.blit(self.image, (x, y))
-
-    # draw()
-
-
-# Hazard:
-
-
 class Game:
     screen: pygame.Surface
     screen_size: tuple[int, int]
     run: bool = True
     background: Background
     player: Player
-    hazard_1: Hazard
-    hazard_2: Hazard
-    hazard_3: Hazard
-    hazard_4: Hazard
-    hazard_5: Hazard
+    hazard: Hazard
     render_text_bateulateral: pygame.Surface
     render_text_perdeu: pygame.Surface
 
@@ -119,6 +88,7 @@ class Game:
         )  # ("texto, opaco/transparente 0/1, cor do texto)
 
         self.event_handler = EventHandler()
+        self.hazard_factory = HazardFactory()
 
     # init()
 
@@ -140,21 +110,6 @@ class Game:
                 case PlayerAction.STOP_RIGHT:
                     self.player.stop_right()
 
-    # Desenha Hazard
-    def draw_hazard(self, hzrd, x, y):
-        if hzrd == 0:
-            self.hazard_1.draw(self.screen, x, y)
-        elif hzrd == 1:
-            self.hazard_2.draw(self.screen, x, y)
-        elif hzrd == 2:
-            self.hazard_3.draw(self.screen, x, y)
-        elif hzrd == 3:
-            self.hazard_4.draw(self.screen, x, y)
-        elif hzrd == 4:
-            self.hazard_5.draw(self.screen, x, y)
-
-    # draw_hazard()
-
     # Informa a quantidade de hazard que passaram e a Pontuação
     def score_card(self, screen, h_passou, score):
         font = pygame.font.SysFont(None, 35)
@@ -172,10 +127,6 @@ class Game:
         score = 0
         h_passou = 0
 
-        hzrd = 0
-        h_x = random.randrange(125, 660)
-        h_y = -500
-
         # Info Hazard
         h_width = 130  # 55
         h_height = 130  # 120
@@ -183,26 +134,13 @@ class Game:
         self.background = Background(velocity=BACKGROUND_VELOCITY)
 
         player_start_x = (SCREEN_WIDTH - PLAYER_WIDTH) // 2
-        player_start_y = SCREEN_HEIGHT - PLAYER_Y_OFFSET
+        player_start_y = PLAYER_Y_START
 
         self.player = Player(
             x=player_start_x, y=player_start_y, movespeed=PLAYER_MOVESPEED
         )
 
-        # Criar Harzard_1
-        self.hazard_1 = Hazard("Images/nave.png", h_x, h_y)
-
-        # Criar Harzard_2
-        self.hazard_2 = Hazard("Images/satelite.png", h_x, h_y)
-
-        # Criar Harzard_3
-        self.hazard_3 = Hazard("Images/cometa.png", h_x, h_y)
-
-        # Criar Harzard_4
-        self.hazard_4 = Hazard("Images/planeta.png", h_x, h_y)
-
-        # Criar Harzard_5
-        self.hazard_5 = Hazard("Images/ameaca.png", h_x, h_y)
+        self.hazard = self.hazard_factory.buildRandomHazard(y_start=HAZARD_Y_INITIAL)
 
         # Inicializamos o relogio e o dt que vai limitar o valor de FPS
         # frames por segundo do jogo
@@ -224,6 +162,9 @@ class Game:
             self.player.update()
             self.player.draw(self.screen)
 
+            self.hazard.update()
+            self.hazard.draw(self.screen)
+
             # Mostrar score
             self.score_card(self.screen, h_passou, score)
 
@@ -236,27 +177,22 @@ class Game:
                 self.loop()
                 self.run = False
 
-            # adicionando movimento ao hazard
-            h_y = h_y + HAZARD_VELOCITY / 4
-            self.draw_hazard(hzrd, h_x, h_y)
-            h_y = h_y + HAZARD_VELOCITY
+            if self.hazard.pos.y > SCREEN_HEIGHT:
+                self.hazard = self.hazard_factory.buildRandomHazard()
 
-            # definindo onde hazard vai aparecer, recomeçando a posição do obstaculo e da faixa
-            if h_y > self.screen_size[1]:
-                h_y = 0 - h_height
-                faixaA_y = 0
-                h_x = random.randrange(125, 650 - h_height)
-                hzrd = random.randint(0, 4)
                 # determinando quantos hazard passaram e a pontuação
                 h_passou = h_passou + 1
                 score = h_passou * 10
 
             # restrições para o game over
-            if self.player.pos.y < h_y + h_height:
-                if self.player.pos.x > h_x or self.player.pos.x > h_x - 56:
+            if self.player.pos.y < self.hazard.pos.y + h_height:
+                if (
+                    self.player.pos.x > self.hazard.pos.x
+                    or self.player.pos.x > self.hazard.pos.x - 56
+                ):
                     if (
-                        self.player.pos.x < h_x + h_width
-                        or self.player.pos.x < h_x - 56
+                        self.player.pos.x < self.hazard.pos.x + h_width
+                        or self.player.pos.x < self.hazard.pos.x - 56
                     ):
                         self.screen.blit(self.render_text_perdeu, (80, 200))
                         pygame.display.update()

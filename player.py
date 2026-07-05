@@ -12,7 +12,7 @@ class Player:
     velocity_r: int
 
     def __init__(self, x: int, y: int, movespeed: int) -> None:
-        self.image = pygame.image.load("Images/player.png").convert_alpha()
+        self.image = pygame.image.load(PLAYER_IMAGE_PATH).convert_alpha()
         self.image = pygame.transform.scale(self.image, (PLAYER_WIDTH, PLAYER_HEIGHT))
 
         self.pos = pygame.Vector2(x, y)
