@@ -16,16 +16,21 @@ class HazardType(Enum):
 class Hazard:
     image: pygame.Surface
     pos: pygame.Vector2
+
     movespeed: int
+
+    hitbox: pygame.Rect
 
     def __init__(self, x: int, y: int, movespeed: int, image: pygame.Surface):
         self.pos = pygame.Vector2(x, y)
         self.movespeed = movespeed
 
         self.image = image
+        self.hitbox = self.image.get_rect(topleft=self.pos)
 
     def update(self):
         self.pos.y += self.movespeed
+        self.hitbox.top += self.movespeed
 
     def draw(self, screen):
         screen.blit(self.image, self.pos)

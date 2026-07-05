@@ -52,6 +52,19 @@ class EventHandler:
         return actions
 
 
+class ColisionManager:
+    def __init__(self) -> None:
+        pass
+
+    def checkPlayerToMargin(self, player: Player, background: Background) -> bool:
+        return player.hitbox.colliderect(
+            background.hitbox_l
+        ) or player.hitbox.colliderect(background.hitbox_r)
+
+    def checkPlayerToHazard(self, player: Player, hazard: Hazard) -> bool:
+        return player.hitbox.colliderect(hazard.hitbox)
+
+
 class Game:
     screen: pygame.Surface
     screen_size: tuple[int, int]
@@ -87,8 +100,11 @@ class Game:
             "GAME OVER!", 0, (255, 0, 0)
         )  # ("texto, opaco/transparente 0/1, cor do texto)
 
+        self.clock = pygame.time.Clock()
+
         self.event_handler = EventHandler()
         self.hazard_factory = HazardFactory()
+        self.collision_manager = ColisionManager()
 
     # init()
 
@@ -142,22 +158,14 @@ class Game:
 
         self.hazard = self.hazard_factory.buildRandomHazard(y_start=HAZARD_Y_INITIAL)
 
-        # Inicializamos o relogio e o dt que vai limitar o valor de FPS
-        # frames por segundo do jogo
-        clock = pygame.time.Clock()
-        dt = 16
-
         # assim iniciamos o loop principal do programa
         while self.run:
-            # TODO: tirar essa abominacao
-            clock.tick(1000 / dt)
+            actions = self.event_handler.processEvents()
+            self.processActions(actions)
 
             self.background.update()
 
             self.background.draw(self.screen)
-
-            actions = self.event_handler.processEvents()
-            self.processActions(actions)
 
             self.player.update()
             self.player.draw(self.screen)
@@ -170,7 +178,7 @@ class Game:
 
             # Restrições do movimento do Player
             # Se o Player bate na lateral não é Game Over
-            if self.player.pos.x > 760 - 92 or self.player.pos.x < 40 + 5:
+            if self.collision_manager.checkPlayerToMargin(self.player, self.background):
                 self.screen.blit(self.render_text_bateulateral, (80, 200))
                 pygame.display.update()  # atualizar a tela
                 time.sleep(3)
@@ -184,24 +192,14 @@ class Game:
                 h_passou = h_passou + 1
                 score = h_passou * 10
 
-            # restrições para o game over
-            if self.player.pos.y < self.hazard.pos.y + h_height:
-                if (
-                    self.player.pos.x > self.hazard.pos.x
-                    or self.player.pos.x > self.hazard.pos.x - 56
-                ):
-                    if (
-                        self.player.pos.x < self.hazard.pos.x + h_width
-                        or self.player.pos.x < self.hazard.pos.x - 56
-                    ):
-                        self.screen.blit(self.render_text_perdeu, (80, 200))
-                        pygame.display.update()
-                        time.sleep(3)
-                        self.run = False
+            if self.collision_manager.checkPlayerToHazard(self.player, self.hazard):
+                self.screen.blit(self.render_text_perdeu, (80, 200))
+                pygame.display.update()
+                time.sleep(3)
+                self.run = False
 
-            # atualizando a tela
             pygame.display.update()
-            clock.tick(2000)
+            self.clock.tick(DEFAULT_FPS)
 
         # while self.run
 

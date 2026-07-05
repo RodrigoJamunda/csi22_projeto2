@@ -13,6 +13,9 @@ class Background:
     pos_margin_l: pygame.Vector2
     pos_margin_r: pygame.Vector2
 
+    hitbox_l: pygame.Rect
+    hitbox_r: pygame.Rect
+
     def __init__(self, velocity) -> None:
         self.velocity = velocity
 
@@ -31,6 +34,9 @@ class Background:
         self.pos_background = pygame.Vector2(0, 0)
         self.pos_margin_l = pygame.Vector2(0, 0)
         self.pos_margin_r = pygame.Vector2(SCREEN_WIDTH - MARGIN_WIDTH, 0)
+
+        self.hitbox_l = pygame.Rect(self.pos_margin_l, (MARGIN_WIDTH, SCREEN_HEIGHT))
+        self.hitbox_r = pygame.Rect(self.pos_margin_r, (MARGIN_WIDTH, SCREEN_HEIGHT))
 
     def updatePos(self, pos: pygame.Vector2, velocity: int, image_height: int) -> None:
 
