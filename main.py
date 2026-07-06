@@ -91,7 +91,7 @@ class Game:
         pygame.display.set_caption("Viagem Espacial")
 
         self.font_scoreboard = pygame.font.Font(None, 35)
-        self.main_font = pygame.font.Font("Fonts/Fonte4.ttf", 100)
+        self.main_font = pygame.font.Font("Fonts/FonteMain.ttf", 100)
 
         self.clock = pygame.time.Clock()
 
