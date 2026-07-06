@@ -16,17 +16,17 @@ class Background:
     hitbox_l: pygame.Rect
     hitbox_r: pygame.Rect
 
-    def __init__(self, velocity) -> None:
+    def __init__(self, velocity: int) -> None:
         self.velocity = velocity
 
-        self.image_background = pygame.image.load("Images/background.png").convert()
+        self.image_background = pygame.image.load(BACKGROUND_IMAGE_PATH).convert()
 
-        self.image_margin_l = pygame.image.load("Images/margin_1.png").convert()
+        self.image_margin_l = pygame.image.load(MARGIN_L_IMAGE_PATH).convert()
         self.image_margin_l = pygame.transform.scale(
             self.image_margin_l, (MARGIN_WIDTH, MARGIN_HEIGHT)
         )
 
-        self.image_margin_r = pygame.image.load("Images/margin_2.png").convert()
+        self.image_margin_r = pygame.image.load(MARGIN_R_IMAGE_PATH).convert()
         self.image_margin_r = pygame.transform.scale(
             self.image_margin_r, (MARGIN_WIDTH, MARGIN_HEIGHT)
         )
