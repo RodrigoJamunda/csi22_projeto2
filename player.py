@@ -1,24 +1,21 @@
 import pygame
 
 from constants import *
+from entity import Entity
 
 
-class Player:
+class Player(Entity):
 
-    image: pygame.Surface
-    pos: pygame.Vector2
-
-    movespeed: int
     velocity_l: int
     velocity_r: int
 
-    hitbox: pygame.Rect
-
     def __init__(self, movespeed: int) -> None:
-        self.image = pygame.image.load(PLAYER_IMAGE_PATH).convert_alpha()
-        self.image = pygame.transform.scale(self.image, (PLAYER_WIDTH, PLAYER_HEIGHT))
+        image = pygame.image.load(PLAYER_IMAGE_PATH).convert_alpha()
+        image = pygame.transform.scale(image, (PLAYER_WIDTH, PLAYER_HEIGHT))
 
+        super().__init__(movespeed=movespeed, image=image)
         self.reset()
+
         self.movespeed = movespeed
 
     def move_left(self) -> None:
@@ -36,9 +33,6 @@ class Player:
     def update(self) -> None:
         self.pos.x += self.velocity_r - self.velocity_l
         self.hitbox.left += self.velocity_r - self.velocity_l
-
-    def draw(self, screen: pygame.Surface) -> None:
-        screen.blit(self.image, self.pos)
 
     def reset(self):
         x_start = (SCREEN_WIDTH - PLAYER_WIDTH) // 2
