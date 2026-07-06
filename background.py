@@ -13,17 +13,20 @@ class Background:
     pos_margin_l: pygame.Vector2
     pos_margin_r: pygame.Vector2
 
-    def __init__(self, velocity) -> None:
+    hitbox_l: pygame.Rect
+    hitbox_r: pygame.Rect
+
+    def __init__(self, velocity: int) -> None:
         self.velocity = velocity
 
-        self.image_background = pygame.image.load("Images/background.png").convert()
+        self.image_background = pygame.image.load(BACKGROUND_IMAGE_PATH).convert()
 
-        self.image_margin_l = pygame.image.load("Images/margin_1.png").convert()
+        self.image_margin_l = pygame.image.load(MARGIN_L_IMAGE_PATH).convert()
         self.image_margin_l = pygame.transform.scale(
             self.image_margin_l, (MARGIN_WIDTH, MARGIN_HEIGHT)
         )
 
-        self.image_margin_r = pygame.image.load("Images/margin_2.png").convert()
+        self.image_margin_r = pygame.image.load(MARGIN_R_IMAGE_PATH).convert()
         self.image_margin_r = pygame.transform.scale(
             self.image_margin_r, (MARGIN_WIDTH, MARGIN_HEIGHT)
         )
@@ -31,6 +34,9 @@ class Background:
         self.pos_background = pygame.Vector2(0, 0)
         self.pos_margin_l = pygame.Vector2(0, 0)
         self.pos_margin_r = pygame.Vector2(SCREEN_WIDTH - MARGIN_WIDTH, 0)
+
+        self.hitbox_l = pygame.Rect(self.pos_margin_l, (MARGIN_WIDTH, SCREEN_HEIGHT))
+        self.hitbox_r = pygame.Rect(self.pos_margin_r, (MARGIN_WIDTH, SCREEN_HEIGHT))
 
     def updatePos(self, pos: pygame.Vector2, velocity: int, image_height: int) -> None:
 

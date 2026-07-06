@@ -3,6 +3,7 @@ from enum import Enum, auto
 import random
 
 from constants import *
+from entity import Entity
 
 
 class HazardType(Enum):
@@ -13,22 +14,20 @@ class HazardType(Enum):
     GALAXY = auto()
 
 
-class Hazard:
+class Hazard(Entity):
     image: pygame.Surface
     pos: pygame.Vector2
+
     movespeed: int
 
-    def __init__(self, x: int, y: int, movespeed: int, image: pygame.Surface):
-        self.pos = pygame.Vector2(x, y)
-        self.movespeed = movespeed
+    hitbox: pygame.Rect
 
-        self.image = image
+    def __init__(self, x: int, y: int, movespeed: int, image: pygame.Surface):
+        super().__init__(movespeed=movespeed, image=image, pos=pygame.Vector2(x, y))
 
     def update(self):
         self.pos.y += self.movespeed
-
-    def draw(self, screen):
-        screen.blit(self.image, self.pos)
+        self.hitbox.top += self.movespeed
 
 
 class HazardFactory:

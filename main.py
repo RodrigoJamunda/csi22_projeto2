@@ -1,5 +1,6 @@
 # Código para refatoração - Viagem Espacial
 
+import sys
 import pygame
 import time
 from enum import Enum, auto
@@ -52,6 +53,19 @@ class EventHandler:
         return actions
 
 
+class ColisionManager:
+    def __init__(self) -> None:
+        pass
+
+    def checkPlayerToMargin(self, player: Player, background: Background) -> bool:
+        return player.hitbox.colliderect(
+            background.hitbox_l
+        ) or player.hitbox.colliderect(background.hitbox_r)
+
+    def checkPlayerToHazard(self, player: Player, hazard: Hazard) -> bool:
+        return player.hitbox.colliderect(hazard.hitbox)
+
+
 class Game:
     screen: pygame.Surface
     screen_size: tuple[int, int]
@@ -68,29 +82,30 @@ class Game:
         caption, e desabilita o mouse.
         """
 
-        pygame.init()
+        pygame.display.init()
+        pygame.font.init()
 
         self.screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
-        self.screen_size = self.screen.get_size()
 
         pygame.mouse.set_visible(0)
         pygame.display.set_caption("Viagem Espacial")
 
-        # fontes
-        my_font = pygame.font.Font("Fonts/Fonte4.ttf", 100)
+        self.font_scoreboard = pygame.font.Font(None, 35)
+        self.main_font = pygame.font.Font("Fonts/Fonte4.ttf", 100)
 
-        # Mensagens para o jogador
-        self.render_text_bateulateral = my_font.render(
-            "COLISÃO!", 0, (255, 255, 255)
-        )  # ("texto", opaco/transparente 0/1, cor do texto)
-        self.render_text_perdeu = my_font.render(
-            "GAME OVER!", 0, (255, 0, 0)
-        )  # ("texto, opaco/transparente 0/1, cor do texto)
+        self.clock = pygame.time.Clock()
 
         self.event_handler = EventHandler()
         self.hazard_factory = HazardFactory()
+        self.collision_manager = ColisionManager()
 
-    # init()
+        self.background = Background(velocity=BACKGROUND_VELOCITY)
+
+        self.player = Player(movespeed=PLAYER_MOVESPEED)
+
+        self.hazard = self.hazard_factory.buildRandomHazard(y_start=HAZARD_Y_INITIAL)
+
+        self.passed = 0
 
     def processActions(self, actions: list[PlayerAction]) -> None:
         for action in actions:
@@ -110,115 +125,100 @@ class Game:
                 case PlayerAction.STOP_RIGHT:
                     self.player.stop_right()
 
-    # Informa a quantidade de hazard que passaram e a Pontuação
-    def score_card(self, screen, h_passou, score):
-        font = pygame.font.SysFont(None, 35)
-        passou = font.render("Passou: " + str(h_passou), True, (255, 255, 128))
-        score = font.render("Score: " + str(score), True, (253, 231, 32))
-        screen.blit(passou, (0, 50))
-        screen.blit(score, (0, 100))
+    def renderScoreCard(self, screen: pygame.Surface, passed: int):
+        score = passed * 10
 
-    # score_card()
+        passou = self.font_scoreboard.render(
+            f"Passou: {self.passed}", ENABLE_ANTIALIASING, LIGHT_YELLOW
+        )
+        score = self.font_scoreboard.render(
+            f"Score: {score}", ENABLE_ANTIALIASING, DARK_YELLOW
+        )
+
+        screen.blit(passou, SCOREBOARD_PASSED_POS)
+        screen.blit(score, SCOREBOARD_SCORE_POS)
+
+    def collisionMessage(self):
+        text = self.main_font.render("COLISÃO!", ENABLE_ANTIALIASING, WHITE)
+
+        text_rect = text.get_rect()
+        text_rect.center = self.screen.get_rect().center
+
+        self.screen.blit(text, text_rect)
+
+    def gameOverMessage(self):
+        text = self.main_font.render("GAME OVER!", ENABLE_ANTIALIASING, RED)
+
+        text_rect = text.get_rect()
+        text_rect.center = self.screen.get_rect().center
+
+        self.screen.blit(text, text_rect)
+
+        self.run = False
+
+    def reset(self):
+        self.player.reset()
+        self.hazard = self.hazard_factory.buildRandomHazard(y_start=HAZARD_Y_INITIAL)
+        self.passed = 0
 
     def loop(self):
         """
         Laço principal
         """
-        score = 0
-        h_passou = 0
 
-        # Info Hazard
-        h_width = 130  # 55
-        h_height = 130  # 120
+        actions = self.event_handler.processEvents()
+        self.processActions(actions)
 
-        self.background = Background(velocity=BACKGROUND_VELOCITY)
+        self.background.update()
+        self.player.update()
+        self.hazard.update()
 
-        player_start_x = (SCREEN_WIDTH - PLAYER_WIDTH) // 2
-        player_start_y = PLAYER_Y_START
+        self.background.draw(self.screen)
+        self.player.draw(self.screen)
+        self.hazard.draw(self.screen)
 
-        self.player = Player(
-            x=player_start_x, y=player_start_y, movespeed=PLAYER_MOVESPEED
-        )
+        self.renderScoreCard(self.screen, self.passed)
 
-        self.hazard = self.hazard_factory.buildRandomHazard(y_start=HAZARD_Y_INITIAL)
+        if self.hazard.pos.y > SCREEN_HEIGHT:
+            self.hazard = self.hazard_factory.buildRandomHazard()
+            self.passed += 1
 
-        # Inicializamos o relogio e o dt que vai limitar o valor de FPS
-        # frames por segundo do jogo
-        clock = pygame.time.Clock()
-        dt = 16
-
-        # assim iniciamos o loop principal do programa
-        while self.run:
-            # TODO: tirar essa abominacao
-            clock.tick(1000 / dt)
-
-            self.background.update()
-
-            self.background.draw(self.screen)
-
-            actions = self.event_handler.processEvents()
-            self.processActions(actions)
-
-            self.player.update()
-            self.player.draw(self.screen)
-
-            self.hazard.update()
-            self.hazard.draw(self.screen)
-
-            # Mostrar score
-            self.score_card(self.screen, h_passou, score)
-
-            # Restrições do movimento do Player
-            # Se o Player bate na lateral não é Game Over
-            if self.player.pos.x > 760 - 92 or self.player.pos.x < 40 + 5:
-                self.screen.blit(self.render_text_bateulateral, (80, 200))
-                pygame.display.update()  # atualizar a tela
-                time.sleep(3)
-                self.loop()
-                self.run = False
-
-            if self.hazard.pos.y > SCREEN_HEIGHT:
-                self.hazard = self.hazard_factory.buildRandomHazard()
-
-                # determinando quantos hazard passaram e a pontuação
-                h_passou = h_passou + 1
-                score = h_passou * 10
-
-            # restrições para o game over
-            if self.player.pos.y < self.hazard.pos.y + h_height:
-                if (
-                    self.player.pos.x > self.hazard.pos.x
-                    or self.player.pos.x > self.hazard.pos.x - 56
-                ):
-                    if (
-                        self.player.pos.x < self.hazard.pos.x + h_width
-                        or self.player.pos.x < self.hazard.pos.x - 56
-                    ):
-                        self.screen.blit(self.render_text_perdeu, (80, 200))
-                        pygame.display.update()
-                        time.sleep(3)
-                        self.run = False
-
-            # atualizando a tela
+        # collision
+        if self.collision_manager.checkPlayerToMargin(self.player, self.background):
+            self.collisionMessage()
             pygame.display.update()
-            clock.tick(2000)
+            self.clock.tick(DEFAULT_FPS)
 
-        # while self.run
+            time.sleep(MESSAGE_TIMEOUT)
 
-    # loop()
+            self.reset()
+            return
 
+        # game over
+        if self.collision_manager.checkPlayerToHazard(self.player, self.hazard):
+            self.gameOverMessage()
 
-# Game:
+            pygame.display.update()
+            self.clock.tick(DEFAULT_FPS)
+
+            time.sleep(MESSAGE_TIMEOUT)
+
+            self.run = False
+            return
+
+        pygame.display.update()
+        self.clock.tick(DEFAULT_FPS)
 
 
 def main():
-    # Cria o objeto game e chama o loop básico
     game = Game()
-    game.loop()
+
+    while game.run:
+        game.loop()
+
+    pygame.quit()
+    sys.exit(0)
 
 
-# main()
-
-# Chama a função main
 if __name__ == "__main__":
     main()
